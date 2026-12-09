@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Buffers.Binary;
 using System.Linq;
@@ -20,7 +21,7 @@ public class IWorkPreviewPluginTests
         Assert.Equal([".pages", ".numbers", ".key"], descriptor.Extensions);
         Assert.Equal("skycd.iwork.preview", descriptor.Schema.Id);
         Assert.Equal(1, descriptor.Schema.Version);
-        Assert.Empty(descriptor.Schema.Fields);
+        Assert.Equal(MetadataPropertyNames.Preview, Assert.Single(descriptor.Schema.Fields).Key);
     }
 
     [Fact]
@@ -28,7 +29,7 @@ public class IWorkPreviewPluginTests
     {
         var preview = await PreviewAsync(IWorkFixtures.Build());
 
-        var artifact = Assert.Single(preview.Artifacts);
+        var artifact = Assert.IsType<MediaPreviewArtifact>(preview);
         Assert.Equal("image/png", artifact.ContentType);
         Assert.Equal(IWorkFixtures.PreviewWidth, ReadPngWidth(artifact.Data.Span));
         Assert.Equal(IWorkFixtures.PreviewHeight, ReadPngHeight(artifact.Data.Span));
@@ -39,7 +40,7 @@ public class IWorkPreviewPluginTests
     {
         var preview = await PreviewAsync(IWorkFixtures.Build(new PackageOptions { JpegPreview = true }));
 
-        var artifact = Assert.Single(preview.Artifacts);
+        var artifact = Assert.IsType<MediaPreviewArtifact>(preview);
         Assert.Equal("image/jpeg", artifact.ContentType);
         Assert.Equal(0xFF, artifact.Data.Span[0]);
         Assert.Equal(0xD8, artifact.Data.Span[1]);
@@ -50,7 +51,7 @@ public class IWorkPreviewPluginTests
     {
         var preview = await PreviewAsync(IWorkFixtures.Build(new PackageOptions { IncludePreview = false }));
 
-        Assert.Empty(preview.Artifacts);
+        Assert.Null(preview);
     }
 
     [Fact]
@@ -58,7 +59,7 @@ public class IWorkPreviewPluginTests
     {
         var preview = await PreviewAsync(IWorkFixtures.Build(new PackageOptions { PasswordProtected = true }));
 
-        Assert.Empty(preview.Artifacts);
+        Assert.Null(preview);
     }
 
     [Fact]
@@ -68,34 +69,34 @@ public class IWorkPreviewPluginTests
             IWorkFixtures.Build(),
             new IWorkPluginOptions(maxPreviewBytes: 64));
 
-        Assert.Empty(preview.Artifacts);
+        Assert.Null(preview);
     }
 
     [Fact]
     public async Task CancelledToken_StopsBeforeReadingTheSource()
     {
         var package = IWorkFixtures.Build();
-        var source = new ByteArrayMediaSource(package);
+        var source = new ByteArrayMetadataStream(package);
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new IWorkPreviewPlugin().GeneratePreviewAsync(
-            new MediaItem(".pages", "application/x-iwork-pages-sffpages", package.Length),
-            source,
-            null,
-            cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GetPreviewAsync(new IWorkPreviewPlugin(), ".pages", "application/x-iwork-pages-sffpages", source, null, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
     }
 
-    private static Task<MediaPreviewResult> PreviewAsync(byte[] package, IWorkPluginOptions? options = null) =>
-        new IWorkPreviewPlugin(options ?? IWorkPluginOptions.Default).GeneratePreviewAsync(
-            new MediaItem(".pages", "application/x-iwork-pages-sffpages", package.Length),
-            new ByteArrayMediaSource(package),
-            progress: null,
-            CancellationToken.None);
+    private static Task<MediaPreviewArtifact?> PreviewAsync(byte[] package, IWorkPluginOptions? options = null) =>
+        GetPreviewAsync(new IWorkPreviewPlugin(options ?? IWorkPluginOptions.Default), ".pages", "application/x-iwork-pages-sffpages", new ByteArrayMetadataStream(package), null, CancellationToken.None);
 
     private static int ReadPngWidth(ReadOnlySpan<byte> png) => BinaryPrimitives.ReadInt32BigEndian(png[16..20]);
 
     private static int ReadPngHeight(ReadOnlySpan<byte> png) => BinaryPrimitives.ReadInt32BigEndian(png[20..24]);
+
+    private static async Task<MediaPreviewArtifact?> GetPreviewAsync(IWorkPreviewPlugin gatherer, string extension,
+        string? contentType, ByteArrayMetadataStream source, IProgress<MediaProgress>? progress, CancellationToken token)
+    {
+        var properties = await IWorkMetadataPluginTests.GatherAsync(gatherer, extension, contentType, source, progress, token);
+        return properties.GetValueOrDefault(MetadataPropertyNames.Preview) as MediaPreviewArtifact;
+    }
+
 }

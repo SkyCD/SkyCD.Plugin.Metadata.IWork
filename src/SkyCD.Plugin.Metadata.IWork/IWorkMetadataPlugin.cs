@@ -30,21 +30,12 @@ public sealed class IWorkMetadataPlugin : IMetadataGatherer
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
 
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input) =>
-        input.File is not null && input.FileSource is not null;
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Success(SourceId, null, NoFacts));
-
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
-    {
-        var data = await ExtractAsync(input.File!, input.FileSource!, input.Progress, cancellationToken).ConfigureAwait(false);
-        return new MetadataGatheringResult(SourceId, null, true, NoFacts, null) { Extraction = data };
-    }
-
-    private static readonly IReadOnlyDictionary<string, string> NoFacts = new Dictionary<string, string>();
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
     private const string PropertiesPlist = "Metadata/Properties.plist";
     private const string DocumentIdentifierEntry = "Metadata/DocumentIdentifier";
@@ -64,52 +55,49 @@ public sealed class IWorkMetadataPlugin : IMetadataGatherer
     public MediaDescriptor Descriptor =>
         new(IWorkSchema.Extensions, IWorkSchema.ContentTypes, IWorkSchema.Metadata);
 
-    public async Task<MediaExtractionResult> ExtractAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
+        if (!IsSupported(target, input, properties))
+            return MetadataGatheringResult.Skip(SourceId);
+
         var data = await IWorkSourceReader
-            .ReadAllAsync(item, source, options.MaxSourceBytes, cancellationToken)
+            .ReadAllAsync(input, properties, options.MaxSourceBytes, cancellationToken)
             .ConfigureAwait(false);
 
         cancellationToken.ThrowIfCancellationRequested();
-        progress?.Report(new MediaProgress(0.3));
+        input.Progress?.Report(new MediaProgress(0.3));
 
         using var package = IWorkPackage.Open(data, options);
         using var document = IWorkDocumentLoader.TryOpen(package, data, options, cancellationToken);
 
-        var documentType = ResolveDocumentType(item, package, document);
-        var values = new List<MediaMetadataValue>
-        {
-            new(IWorkSchema.Container, MediaMetadataType.Text, Text: "iwork"),
-            new(IWorkSchema.IsPasswordProtected, MediaMetadataType.Boolean, Boolean: package.IsPasswordProtected),
-            new(IWorkSchema.IwaComponentCount, MediaMetadataType.Integer,
-                Integer: CountIndexComponents(package)),
-            new(IWorkSchema.DataAssetCount, MediaMetadataType.Integer, Integer: CountDataAssets(package)),
-            new(IWorkSchema.HasPreview, MediaMetadataType.Boolean, Boolean: HasPreview(package, document))
-        };
+        var contentType = properties.TryGetValue("ContentType", out var value) ? value as string : null;
+        var documentType = ResolveDocumentType(input.FileExtension, contentType, package, document);
+        properties[IWorkSchema.Container] = "iwork";
+        properties[IWorkSchema.IsPasswordProtected] = package.IsPasswordProtected;
+        properties[IWorkSchema.IwaComponentCount] = CountIndexComponents(package);
+        properties[IWorkSchema.DataAssetCount] = CountDataAssets(package);
+        properties[IWorkSchema.HasPreview] = HasPreview(package, document);
+        AddText(properties, IWorkSchema.DocumentType, documentType);
 
-        AddText(values, IWorkSchema.DocumentType, documentType);
-
-        var properties = ReadDictionary(package, PropertiesPlist);
-        AddProperties(values, properties);
-        AddProducerBuild(values, document);
-        AddDocumentIdentifier(values, package, properties);
+        var documentProperties = ReadDictionary(package, PropertiesPlist);
+        AddProperties(properties, documentProperties);
+        AddProducerBuild(properties, document);
+        AddDocumentIdentifier(properties, package, documentProperties);
 
         cancellationToken.ThrowIfCancellationRequested();
-        progress?.Report(new MediaProgress(0.7));
+        input.Progress?.Report(new MediaProgress(0.7));
 
-        AddPreviewDimensions(values, document);
-        AddSlideCount(values, documentType, package, document, cancellationToken);
+        AddPreviewDimensions(properties, document);
+        AddSlideCount(properties, documentType, package, document, cancellationToken);
 
-        progress?.Report(new MediaProgress(1));
-        return new MediaExtractionResult(values);
+        input.Progress?.Report(new MediaProgress(1));
+        return MetadataGatheringResult.Success(SourceId);
     }
 
     private static string? ResolveDocumentType(
-        MediaItem item,
+        string? extension,
+        string? contentType,
         IWorkPackage package,
         IWorkSourceDocument? document)
     {
@@ -126,11 +114,11 @@ public sealed class IWorkMetadataPlugin : IMetadataGatherer
             return detected;
         }
 
-        var byExtension = item.Extension?.ToLowerInvariant() switch
+        var byExtension = extension switch
         {
-            ".pages" => "pages",
-            ".numbers" => "numbers",
-            ".key" => "keynote",
+            "pages" => "pages",
+            "numbers" => "numbers",
+            "key" => "keynote",
             _ => null
         };
         if (byExtension is not null)
@@ -138,7 +126,7 @@ public sealed class IWorkMetadataPlugin : IMetadataGatherer
             return byExtension;
         }
 
-        var byContentType = item.ContentType?.ToLowerInvariant() switch
+        var byContentType = contentType?.ToLowerInvariant() switch
         {
             "application/x-iwork-pages-sffpages" => "pages",
             "application/x-iwork-numbers-sffnumbers" => "numbers",
@@ -208,7 +196,7 @@ public sealed class IWorkMetadataPlugin : IMetadataGatherer
                (suffix.StartsWith('-') || (suffix.Length > 0 && char.IsAsciiDigit(suffix[0])));
     }
 
-    private void AddProperties(List<MediaMetadataValue> values, PlistDictionary? properties)
+    private void AddProperties(IDictionary<string, object> values, PlistDictionary? properties)
     {
         AddText(values, IWorkSchema.FormatVersion, properties.GetString("fileFormatVersion"));
         AddText(values, IWorkSchema.Language, properties.GetString("language"));
@@ -218,7 +206,7 @@ public sealed class IWorkMetadataPlugin : IMetadataGatherer
             properties.GetBoolean("hasExternalReferenceOrMissingOrUnmaterializedRemoteData"));
     }
 
-    private static void AddProducerBuild(List<MediaMetadataValue> values, IWorkSourceDocument? document)
+    private static void AddProducerBuild(IDictionary<string, object> values, IWorkSourceDocument? document)
     {
         // A protected package stores this member encrypted, and the reader never runs for it.
         if (document is null)
@@ -230,7 +218,7 @@ public sealed class IWorkMetadataPlugin : IMetadataGatherer
     }
 
     private void AddDocumentIdentifier(
-        List<MediaMetadataValue> values,
+        IDictionary<string, object> values,
         IWorkPackage package,
         PlistDictionary? properties)
     {
@@ -239,7 +227,7 @@ public sealed class IWorkMetadataPlugin : IMetadataGatherer
         AddText(values, IWorkSchema.DocumentIdentifier, identifier);
     }
 
-    private static void AddPreviewDimensions(List<MediaMetadataValue> values, IWorkSourceDocument? document)
+    private static void AddPreviewDimensions(IDictionary<string, object> values, IWorkSourceDocument? document)
     {
         var preview = document?.PreferredRasterPreview;
         if (preview?.PixelWidth is not { } width || preview.PixelHeight is not { } height)
@@ -247,14 +235,12 @@ public sealed class IWorkMetadataPlugin : IMetadataGatherer
             return;
         }
 
-        values.Add(new MediaMetadataValue(IWorkSchema.PreviewWidth, MediaMetadataType.Integer,
-            Integer: width));
-        values.Add(new MediaMetadataValue(IWorkSchema.PreviewHeight, MediaMetadataType.Integer,
-            Integer: height));
+        values[IWorkSchema.PreviewWidth] = width;
+        values[IWorkSchema.PreviewHeight] = height;
     }
 
     private static void AddSlideCount(
-        List<MediaMetadataValue> values,
+        IDictionary<string, object> values,
         string? documentType,
         IWorkPackage package,
         IWorkSourceDocument? document,
@@ -270,8 +256,7 @@ public sealed class IWorkMetadataPlugin : IMetadataGatherer
             try
             {
                 var slides = document.ReadKeynote().Slides.Count;
-                values.Add(new MediaMetadataValue(IWorkSchema.SlideCount, MediaMetadataType.Integer,
-                    Integer: slides));
+                values[IWorkSchema.SlideCount] = slides;
                 return;
             }
             catch (InvalidDataException)
@@ -292,8 +277,7 @@ public sealed class IWorkMetadataPlugin : IMetadataGatherer
         var components = CountSlides(package);
         if (components > 0)
         {
-            values.Add(new MediaMetadataValue(IWorkSchema.SlideCount, MediaMetadataType.Integer,
-                Integer: components));
+            values[IWorkSchema.SlideCount] = components;
         }
     }
 
@@ -329,19 +313,19 @@ public sealed class IWorkMetadataPlugin : IMetadataGatherer
             ? identifier.ToString("D")
             : null;
 
-    private static void AddText(List<MediaMetadataValue> values, string key, string? text)
+    private static void AddText(IDictionary<string, object> values, string key, string? text)
     {
         if (!string.IsNullOrWhiteSpace(text))
         {
-            values.Add(new MediaMetadataValue(key, MediaMetadataType.Text, Text: text.Trim()));
+            values[key] = text.Trim();
         }
     }
 
-    private static void AddBoolean(List<MediaMetadataValue> values, string key, bool? value)
+    private static void AddBoolean(IDictionary<string, object> values, string key, bool? value)
     {
         if (value is { } present)
         {
-            values.Add(new MediaMetadataValue(key, MediaMetadataType.Boolean, Boolean: present));
+            values[key] = present;
         }
     }
 }

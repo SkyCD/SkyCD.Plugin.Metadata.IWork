@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Linq;
 using System.Threading;
@@ -62,7 +63,7 @@ public class IWorkMetadataPluginTests
             }), ".numbers");
 
         Assert.Equal("numbers", Text(result, IWorkSchema.DocumentType));
-        Assert.DoesNotContain(result.Values, value => value.Key == IWorkSchema.SlideCount);
+        Assert.DoesNotContain(IWorkSchema.SlideCount, result.Keys);
     }
 
     [Fact]
@@ -166,9 +167,9 @@ public class IWorkMetadataPluginTests
         Assert.True(Boolean(result, IWorkSchema.HasPreview));
 
         // The build history and the preview payload are encrypted, so neither is decoded.
-        Assert.DoesNotContain(result.Values, value => value.Key == IWorkSchema.ProducerBuild);
-        Assert.DoesNotContain(result.Values, value => value.Key == IWorkSchema.PreviewWidth);
-        Assert.DoesNotContain(result.Values, value => value.Key == IWorkSchema.PreviewHeight);
+        Assert.DoesNotContain(IWorkSchema.ProducerBuild, result.Keys);
+        Assert.DoesNotContain(IWorkSchema.PreviewWidth, result.Keys);
+        Assert.DoesNotContain(IWorkSchema.PreviewHeight, result.Keys);
     }
 
     [Fact]
@@ -196,7 +197,7 @@ public class IWorkMetadataPluginTests
                      IWorkSchema.PreviewWidth, IWorkSchema.PreviewHeight
                  })
         {
-            Assert.DoesNotContain(result.Values, value => value.Key == key);
+            Assert.DoesNotContain(key, result.Keys);
         }
     }
 
@@ -239,14 +240,10 @@ public class IWorkMetadataPluginTests
     public async Task OversizedSource_IsRejectedBeforeAnyByteIsRead()
     {
         var package = IWorkFixtures.Build();
-        var source = new ByteArrayMediaSource(package);
+        var source = new ByteArrayMetadataStream(package);
         var plugin = new IWorkMetadataPlugin(new IWorkPluginOptions(maxSourceBytes: package.Length - 1));
 
-        await Assert.ThrowsAsync<IWorkSourceTooLargeException>(() => plugin.ExtractAsync(
-            new MediaItem(".pages", "application/x-iwork-pages-sffpages", package.Length),
-            source,
-            null,
-            CancellationToken.None));
+        await Assert.ThrowsAsync<IWorkSourceTooLargeException>(() => GatherAsync(plugin, ".pages", "application/x-iwork-pages-sffpages", source, null, CancellationToken.None));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -255,15 +252,11 @@ public class IWorkMetadataPluginTests
     public async Task CancelledToken_StopsBeforeReadingTheSource()
     {
         var package = IWorkFixtures.Build();
-        var source = new ByteArrayMediaSource(package);
+        var source = new ByteArrayMetadataStream(package);
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new IWorkMetadataPlugin().ExtractAsync(
-            new MediaItem(".pages", "application/x-iwork-pages-sffpages", package.Length),
-            source,
-            null,
-            cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new IWorkMetadataPlugin(), ".pages", "application/x-iwork-pages-sffpages", source, null, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -279,17 +272,8 @@ public class IWorkMetadataPluginTests
             DocumentUuidInProperties = IWorkFixtures.DefaultDocumentIdentifier
         }), ".key");
 
-        Assert.NotEmpty(result.Values);
-        foreach (var value in result.Values)
-        {
-            var field = schema.Fields.SingleOrDefault(candidate => candidate.Key == value.Key);
-            Assert.NotNull(field);
-            Assert.Equal(field!.Type, value.Type);
-        }
-
-        Assert.Equal(
-            result.Values.Count,
-            result.Values.Select(value => value.Key).Distinct(StringComparer.Ordinal).Count());
+        Assert.NotEmpty(result);
+        Assert.All(result.Keys, key => Assert.Contains(schema.Fields, field => field.Key == key));
     }
 
     [Fact]
@@ -316,24 +300,16 @@ public class IWorkMetadataPluginTests
             SlideCount = 5,
             DataAssets = 3
         });
-        var source = new ByteArrayMediaSource(package);
+        var source = new ByteArrayMetadataStream(package);
 
-        await new IWorkMetadataPlugin().ExtractAsync(
-            new MediaItem(".key", "application/x-iwork-keynote-sffkey", package.Length),
-            source,
-            null,
-            CancellationToken.None);
+        await GatherAsync(new IWorkMetadataPlugin(), ".key", "application/x-iwork-keynote-sffkey", source, null, CancellationToken.None);
 
         Assert.Equal(package.Length, source.ChargedBytes);
         Assert.True(source.ReadCount < 64, $"A {package.Length} byte package took {source.ReadCount} host reads.");
     }
 
-    internal static Task<MediaExtractionResult> ExtractAsync(byte[] package, string extension = ".pages") =>
-        new IWorkMetadataPlugin().ExtractAsync(
-            new MediaItem(extension, ContentTypeFor(extension), package.Length),
-            new ByteArrayMediaSource(package),
-            progress: null,
-            CancellationToken.None);
+    internal static Task<Dictionary<string, object>> ExtractAsync(byte[] package, string extension = ".pages") =>
+        GatherAsync(new IWorkMetadataPlugin(), extension, ContentTypeFor(extension), new ByteArrayMetadataStream(package), null, CancellationToken.None);
 
     private static string? ContentTypeFor(string extension) => extension.ToLowerInvariant() switch
     {
@@ -343,12 +319,27 @@ public class IWorkMetadataPluginTests
         _ => null
     };
 
-    private static string? Text(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Text;
+    private static string? Text(Dictionary<string, object> result, string key) =>
+        result.GetValueOrDefault(key) as string;
 
-    private static long? Integer(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Integer;
+    private static long? Integer(Dictionary<string, object> result, string key) =>
+        result.TryGetValue(key, out var value) ? Convert.ToInt64(value) : null;
 
-    private static bool? Boolean(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Boolean;
+    private static bool? Boolean(Dictionary<string, object> result, string key) =>
+        result.GetValueOrDefault(key) as bool?;
+
+    internal static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer, string extension,
+        string? contentType, ByteArrayMetadataStream source, IProgress<MediaProgress>? progress, CancellationToken token)
+    {
+        using (source)
+        using (var input = new MetadataGatheringInput("fixture" + extension, source) { Progress = progress })
+        {
+            var properties = new Dictionary<string, object>();
+            if (contentType is not null) properties["ContentType"] = contentType;
+            await gatherer.GatherAsync(MetadataTarget.FilePath("fixture" + extension), properties, input, token);
+            properties.Remove("ContentType");
+            return properties;
+        }
+    }
+
 }
