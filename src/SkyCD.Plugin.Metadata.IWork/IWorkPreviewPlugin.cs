@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -18,8 +19,20 @@ namespace SkyCD.Plugin.Metadata.IWork;
 /// rendering anything. A protected package encrypts its members and a package may carry no raster preview at
 /// all; both cases return an empty artifact list, which the host records as an explicit "no preview".
 /// </remarks>
-public sealed class IWorkPreviewPlugin : IMediaPreviewCapability
+public sealed class IWorkPreviewPlugin : IMetadataGatherer
 {
+    public string SourceId => Descriptor.Schema.Id;
+    public string DisplayName => "iWork Preview";
+    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
+    public MediaDescriptor FileDescriptor => Descriptor;
+
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
+
+    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
+
     private readonly IWorkPluginOptions options;
 
     public IWorkPreviewPlugin()
@@ -35,18 +48,18 @@ public sealed class IWorkPreviewPlugin : IMediaPreviewCapability
     public MediaDescriptor Descriptor =>
         new(IWorkSchema.Extensions, IWorkSchema.ContentTypes, IWorkSchema.Preview);
 
-    public async Task<MediaPreviewResult> GeneratePreviewAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
+        if (!IsSupported(target, input, properties))
+            return MetadataGatheringResult.Skip(SourceId);
+
         var data = await IWorkSourceReader
-            .ReadAllAsync(item, source, options.MaxSourceBytes, cancellationToken)
+            .ReadAllAsync(input, properties, options.MaxSourceBytes, cancellationToken)
             .ConfigureAwait(false);
 
         cancellationToken.ThrowIfCancellationRequested();
-        progress?.Report(new MediaProgress(0.3));
+        input.Progress?.Report(new MediaProgress(0.3));
 
         using var package = IWorkPackage.Open(data, options);
         using var document = IWorkDocumentLoader.TryOpen(package, data, options, cancellationToken);
@@ -54,12 +67,12 @@ public sealed class IWorkPreviewPlugin : IMediaPreviewCapability
         var preview = document?.PreferredRasterPreview;
         if (preview?.MediaType is not { } mediaType)
         {
-            progress?.Report(new MediaProgress(1));
-            return new MediaPreviewResult([]);
+            input.Progress?.Report(new MediaProgress(1));
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        progress?.Report(new MediaProgress(0.7));
+        input.Progress?.Report(new MediaProgress(0.7));
 
         byte[] bytes;
         try
@@ -76,13 +89,14 @@ public sealed class IWorkPreviewPlugin : IMediaPreviewCapability
             throw new IWorkDecodeException("the embedded thumbnail could not be read", exception);
         }
 
-        progress?.Report(new MediaProgress(1));
+        input.Progress?.Report(new MediaProgress(1));
 
         if (bytes.Length == 0 || bytes.Length > options.MaxPreviewBytes)
         {
-            return new MediaPreviewResult([]);
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
-        return new MediaPreviewResult([new MediaPreviewArtifact(mediaType, bytes)]);
+        properties[MetadataPropertyNames.Preview] = new MediaPreviewArtifact(mediaType, bytes);
+        return MetadataGatheringResult.Success(SourceId);
     }
 }

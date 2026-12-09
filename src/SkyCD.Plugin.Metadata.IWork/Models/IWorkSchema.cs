@@ -46,24 +46,24 @@ public static class IWorkSchema
 
     public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
     [
-        new MediaMetadataField(Container, MediaMetadataType.Text),
-        new MediaMetadataField(DocumentType, MediaMetadataType.Text),
-        new MediaMetadataField(IsPasswordProtected, MediaMetadataType.Boolean),
-        new MediaMetadataField(FormatVersion, MediaMetadataType.Text),
-        new MediaMetadataField(ProducerBuild, MediaMetadataType.Text),
-        new MediaMetadataField(DocumentIdentifier, MediaMetadataType.Text),
-        new MediaMetadataField(Language, MediaMetadataType.Text),
-        new MediaMetadataField(Locale, MediaMetadataType.Text),
-        new MediaMetadataField(IsMultiPage, MediaMetadataType.Boolean),
-        new MediaMetadataField(HasExternalData, MediaMetadataType.Boolean),
-        new MediaMetadataField(HasPreview, MediaMetadataType.Boolean),
-        new MediaMetadataField(PreviewWidth, MediaMetadataType.Integer, "px"),
-        new MediaMetadataField(PreviewHeight, MediaMetadataType.Integer, "px"),
-        new MediaMetadataField(DataAssetCount, MediaMetadataType.Integer),
-        new MediaMetadataField(IwaComponentCount, MediaMetadataType.Integer),
-        new MediaMetadataField(SlideCount, MediaMetadataType.Integer)
+        new MediaMetadataField(Container),
+        new MediaMetadataField(DocumentType),
+        new MediaMetadataField(IsPasswordProtected),
+        new MediaMetadataField(FormatVersion),
+        new MediaMetadataField(ProducerBuild),
+        new MediaMetadataField(DocumentIdentifier),
+        new MediaMetadataField(Language),
+        new MediaMetadataField(Locale),
+        new MediaMetadataField(IsMultiPage),
+        new MediaMetadataField(HasExternalData),
+        new MediaMetadataField(HasPreview),
+        new MediaMetadataField(PreviewWidth, "px"),
+        new MediaMetadataField(PreviewHeight, "px"),
+        new MediaMetadataField(DataAssetCount),
+        new MediaMetadataField(IwaComponentCount),
+        new MediaMetadataField(SlideCount)
     ]);
 
     /// <summary>Preview results carry the embedded thumbnail rather than values, so the schema is identity only.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, []);
+    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(MetadataPropertyNames.Preview)]);
 }
