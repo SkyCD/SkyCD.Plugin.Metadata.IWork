@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System.Collections.Generic;
 using System;
 using System.Linq;
@@ -335,9 +336,9 @@ public class IWorkMetadataPluginTests
         using (var input = new MetadataGatheringInput("fixture" + extension, source) { Progress = progress })
         {
             var properties = new Dictionary<string, object>();
-            if (contentType is not null) properties["ContentType"] = contentType;
+            if (contentType is not null) properties[KnownPropertyKeys.MimeType] = contentType;
             await gatherer.GatherAsync(MetadataTarget.FilePath("fixture" + extension), properties, input, token);
-            properties.Remove("ContentType");
+            properties.Remove(KnownPropertyKeys.MimeType);
             return properties;
         }
     }

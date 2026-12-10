@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System.Collections.Generic;
 using System;
 using System.Buffers.Binary;
@@ -20,8 +21,8 @@ public class IWorkPreviewPluginTests
 
         Assert.Equal([".pages", ".numbers", ".key"], descriptor.Extensions);
         Assert.Equal("skycd.iwork.preview", descriptor.Schema.Id);
-        Assert.Equal(1, descriptor.Schema.Version);
-        Assert.Equal(MetadataPropertyNames.Preview, Assert.Single(descriptor.Schema.Fields).Key);
+        Assert.Equal(2, descriptor.Schema.Version);
+        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.Schema.Fields).Key);
     }
 
     [Fact]
@@ -96,7 +97,7 @@ public class IWorkPreviewPluginTests
         string? contentType, ByteArrayMetadataStream source, IProgress<MediaProgress>? progress, CancellationToken token)
     {
         var properties = await IWorkMetadataPluginTests.GatherAsync(gatherer, extension, contentType, source, progress, token);
-        return properties.GetValueOrDefault(MetadataPropertyNames.Preview) as MediaPreviewArtifact;
+        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as MediaPreviewArtifact;
     }
 
 }
