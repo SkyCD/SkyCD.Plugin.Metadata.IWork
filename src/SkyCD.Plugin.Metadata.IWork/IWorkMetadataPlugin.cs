@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -71,7 +72,7 @@ public sealed class IWorkMetadataPlugin : IMetadataGatherer
         using var package = IWorkPackage.Open(data, options);
         using var document = IWorkDocumentLoader.TryOpen(package, data, options, cancellationToken);
 
-        var contentType = properties.TryGetValue("ContentType", out var value) ? value as string : null;
+        var contentType = properties.TryGetValue(KnownPropertyKeys.MimeType, out var value) ? value as string : null;
         var documentType = ResolveDocumentType(input.FileExtension, contentType, package, document);
         properties[IWorkSchema.Container] = "iwork";
         properties[IWorkSchema.IsPasswordProtected] = package.IsPasswordProtected;
