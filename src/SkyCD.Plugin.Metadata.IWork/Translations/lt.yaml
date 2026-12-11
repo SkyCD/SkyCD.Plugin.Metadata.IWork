@@ -1,0 +1,16 @@
+exceptions:
+  sky_cd:
+    plugin:
+      metadata:
+        i_work:
+          exceptions:
+            i_work_empty_source_exception: "„iWork“ dokumentas tuščias."
+            i_work_invalid_zip_container_exception: "Nepavyko atidaryti „iWork“ dokumento archyvo."
+            i_work_invalid_zip_header_exception: "„iWork“ dokumento archyvo antraštė netinkama."
+            i_work_missing_document_index_exception: "„iWork“ dokumente trūksta rodyklės."
+            i_work_nested_index_read_exception: "Nepavyko nuskaityti įdėtosios dokumento rodyklės."
+            i_work_package_parse_exception: "Nepavyko nuskaityti „iWork“ paketo struktūros."
+            i_work_source_too_large_exception: "„iWork“ dokumentas viršija palaikomą dydžio ribą."
+            i_work_thumbnail_read_exception: "Nepavyko nuskaityti įdėtosios „iWork“ miniatiūros."
+            i_work_truncated_source_exception: "„iWork“ dokumentas baigėsi anksčiau, nei perskaitomi visi numatyti duomenys."
+            i_work_unsupported_format_exception: "„iWork“ dokumento formatas nepalaikomas."
