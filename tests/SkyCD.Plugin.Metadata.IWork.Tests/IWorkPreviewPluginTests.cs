@@ -19,7 +19,7 @@ public class IWorkPreviewPluginTests
     {
         var descriptor = new IWorkPreviewPlugin();
 
-        Assert.Equal([".pages", ".numbers", ".key"], descriptor.FileExtensions);
+        Assert.Equal([".pages", ".numbers", ".key"], descriptor.SupportedExtensions);
         Assert.Equal("skycd.iwork.preview", descriptor.OutputSchemaId);
         Assert.Equal(2, descriptor.OutputSchemaVersion);
         Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.OutputPropertyKeys));

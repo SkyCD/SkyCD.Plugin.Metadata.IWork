@@ -55,10 +55,10 @@ public sealed class IWorkMetadataPlugin : IMetadataGatherer
     public int OutputSchemaVersion => IWorkSchema.MetadataSchemaVersion;
     public IReadOnlyList<string> OutputPropertyKeys => IWorkSchema.MetadataPropertyKeys;
     public IReadOnlyDictionary<string, string>? OutputUnits => IWorkSchema.MetadataUnits;
-    public IReadOnlyList<string> FileExtensions => IWorkSchema.Extensions;
-    public IReadOnlyList<string> FileContentTypes => IWorkSchema.ContentTypes;
-    public int FilePriority => 0;
-    public bool IsFileOptIn => false;
+    public IReadOnlyList<string> SupportedExtensions => IWorkSchema.Extensions;
+    public IReadOnlyList<string> SupportedContentTypes => IWorkSchema.ContentTypes;
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)

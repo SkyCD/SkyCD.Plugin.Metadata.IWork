@@ -19,14 +19,14 @@ public class IWorkMetadataPluginTests
     {
         var descriptor = new IWorkMetadataPlugin();
 
-        Assert.Equal([".pages", ".numbers", ".key"], descriptor.FileExtensions);
+        Assert.Equal([".pages", ".numbers", ".key"], descriptor.SupportedExtensions);
         Assert.Equal(
             [
                 "application/x-iwork-pages-sffpages",
                 "application/x-iwork-numbers-sffnumbers",
                 "application/x-iwork-keynote-sffkey"
             ],
-            descriptor.FileContentTypes);
+            descriptor.SupportedContentTypes);
         Assert.Equal("skycd.iwork.metadata", descriptor.OutputSchemaId);
         Assert.Equal(1, descriptor.OutputSchemaVersion);
     }
