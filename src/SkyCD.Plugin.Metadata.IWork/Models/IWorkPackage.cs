@@ -78,8 +78,7 @@ internal sealed class IWorkPackage : IDisposable
             try
             {
                 var nestedBytes = ReadEntry(nestedEntry, options.MaxIndexBytes)
-                                  ?? throw new IWorkDecodeException(
-                                      "the nested index is larger than the configured bound or unreadable");
+                                  ?? throw new IWorkNestedIndexReadException();
                 var nested = OpenArchive(nestedBytes, "nested index");
                 var nestedEntries = CollectEntries(nested);
                 if (!nestedEntries.ContainsKey(DocumentIndexName))
@@ -118,7 +117,7 @@ internal sealed class IWorkPackage : IDisposable
         }
         catch (InvalidDataException exception)
         {
-            throw new IWorkDecodeException($"the {description} is not a valid ZIP container", exception);
+            throw new IWorkInvalidZipContainerException(description, exception);
         }
     }
 
@@ -166,6 +165,6 @@ internal sealed class IWorkPackage : IDisposable
             return new IWorkUnsupportedFormatException("legacy XML iWork packages are not supported");
         }
 
-        return new IWorkDecodeException($"the package does not contain {DocumentIndexName}");
+        return new IWorkMissingDocumentIndexException(DocumentIndexName);
     }
 }

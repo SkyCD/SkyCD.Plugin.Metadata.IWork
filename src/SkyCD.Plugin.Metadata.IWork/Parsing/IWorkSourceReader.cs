@@ -45,7 +45,7 @@ internal static class IWorkSourceReader
             }
             catch (EndOfStreamException exception)
             {
-                throw new IWorkDecodeException("the source ended before its reported length", exception);
+                throw new IWorkTruncatedSourceException(exception);
             }
         }
         else
@@ -68,13 +68,13 @@ internal static class IWorkSourceReader
         }
 
         if (bytes.Length == 0)
-            throw new IWorkDecodeException("the source is empty");
+            throw new IWorkEmptySourceException();
 
         if (bytes.Length < 4 || !StartsWithZipMagic(bytes))
         {
             // A modern iWork document is always a ZIP package, even when it is password protected: the
             // protection encrypts member payloads rather than the container. Anything else is damage.
-            throw new IWorkDecodeException("the source does not start with a ZIP container header");
+            throw new IWorkInvalidZipHeaderException();
         }
 
         return bytes;
