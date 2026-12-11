@@ -15,7 +15,7 @@ namespace SkyCD.Plugin.Metadata.IWork.Tests;
 public class IWorkMetadataPluginTests
 {
     [Fact]
-    public void Descriptor_ClaimsTheThreeModernIWorkTypesAndAVersionedSchema()
+    public void Descriptor_ClaimsTheThreeModernIWorkTypes()
     {
         var descriptor = new IWorkMetadataPlugin();
 
@@ -27,8 +27,7 @@ public class IWorkMetadataPluginTests
                 "application/x-iwork-keynote-sffkey"
             ],
             descriptor.SupportedContentTypes);
-        Assert.Equal("skycd.iwork.metadata", descriptor.OutputSchemaId);
-        Assert.Equal(1, descriptor.OutputSchemaVersion);
+
     }
 
     [Fact]
@@ -260,20 +259,6 @@ public class IWorkMetadataPluginTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new IWorkMetadataPlugin(), ".pages", "application/x-iwork-pages-sffpages", source, null, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
-    }
-
-    [Fact]
-    public async Task EveryReturnedValue_ConformsToTheDeclaredSchema()
-    {
-        var result = await ExtractAsync(IWorkFixtures.Build(new PackageOptions
-        {
-            Kind = FixtureDocumentKind.Keynote,
-            SlideCount = 2,
-            DocumentUuidInProperties = IWorkFixtures.DefaultDocumentIdentifier
-        }), ".key");
-
-        Assert.NotEmpty(result);
-        Assert.All(result.Keys, key => Assert.Contains(key, IWorkSchema.MetadataPropertyKeys));
     }
 
     [Fact]

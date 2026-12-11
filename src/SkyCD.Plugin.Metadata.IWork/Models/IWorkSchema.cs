@@ -15,10 +15,8 @@ namespace SkyCD.Plugin.Metadata.IWork.Models;
 public static class IWorkSchema
 {
     public const string MetadataSchemaId = "skycd.iwork.metadata";
-    public const int MetadataSchemaVersion = 1;
 
     public const string PreviewSchemaId = "skycd.iwork.preview";
-    public const int PreviewSchemaVersion = 2;
 
     public const string Container = "Container";
     public const string DocumentType = "DocumentType";
@@ -46,30 +44,5 @@ public static class IWorkSchema
         "application/x-iwork-keynote-sffkey"
     ];
 
-    public static readonly IReadOnlyDictionary<string, string> MetadataUnits = new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        [PreviewWidth] = "px",
-        [PreviewHeight] = "px"
-    };
-    public static readonly IReadOnlyList<string> MetadataPropertyKeys = [
-        Container,
-        DocumentType,
-        IsPasswordProtected,
-        FormatVersion,
-        ProducerBuild,
-        DocumentIdentifier,
-        Language,
-        Locale,
-        IsMultiPage,
-        HasExternalData,
-        HasPreview,
-        PreviewWidth,
-        PreviewHeight,
-        DataAssetCount,
-        IwaComponentCount,
-        SlideCount
-    ];
-
     /// <summary>Preview results carry the embedded thumbnail rather than values, so the schema is identity only.</summary>
-    public static readonly IReadOnlyList<string> PreviewPropertyKeys = [KnownPropertyKeys.Thumbnail];
 }

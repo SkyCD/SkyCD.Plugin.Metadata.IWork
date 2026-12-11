@@ -15,14 +15,12 @@ namespace SkyCD.Plugin.Metadata.IWork.Tests;
 public class IWorkPreviewPluginTests
 {
     [Fact]
-    public void Descriptor_ClaimsTheSameSourcesAndAnIdentityOnlySchema()
+    public void Descriptor_ClaimsTheSameSources()
     {
         var descriptor = new IWorkPreviewPlugin();
 
         Assert.Equal([".pages", ".numbers", ".key"], descriptor.SupportedExtensions);
-        Assert.Equal("skycd.iwork.preview", descriptor.OutputSchemaId);
-        Assert.Equal(2, descriptor.OutputSchemaVersion);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.OutputPropertyKeys));
+
     }
 
     [Fact]

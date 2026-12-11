@@ -22,7 +22,7 @@ namespace SkyCD.Plugin.Metadata.IWork;
 /// </remarks>
 public sealed class IWorkPreviewPlugin : IMetadataGatherer
 {
-    public string SourceId => OutputSchemaId;
+    public string SourceId => IWorkSchema.PreviewSchemaId;
     public string DisplayName => "iWork Preview";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
@@ -44,10 +44,6 @@ public sealed class IWorkPreviewPlugin : IMetadataGatherer
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public string OutputSchemaId => IWorkSchema.PreviewSchemaId;
-    public int OutputSchemaVersion => IWorkSchema.PreviewSchemaVersion;
-    public IReadOnlyList<string> OutputPropertyKeys => IWorkSchema.PreviewPropertyKeys;
-    public IReadOnlyDictionary<string, string>? OutputUnits => null;
     public IReadOnlyList<string> SupportedExtensions => IWorkSchema.Extensions;
     public IReadOnlyList<string> SupportedContentTypes => IWorkSchema.ContentTypes;
     public int GatheringPriority => 0;
