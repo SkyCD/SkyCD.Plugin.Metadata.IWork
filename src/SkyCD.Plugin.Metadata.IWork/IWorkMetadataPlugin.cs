@@ -26,11 +26,9 @@ namespace SkyCD.Plugin.Metadata.IWork;
 /// </remarks>
 public sealed class IWorkMetadataPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.SchemaId;
+    public string SourceId => OutputSchemaId;
     public string DisplayName => "I Work Metadata";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
         IDictionary<string, object> properties) => input.FileName is not null;
 
@@ -53,8 +51,14 @@ public sealed class IWorkMetadataPlugin : IMetadataGatherer
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public MediaDescriptor Descriptor =>
-        IWorkSchema.Metadata with { Extensions = IWorkSchema.Extensions, ContentTypes = IWorkSchema.ContentTypes };
+    public string OutputSchemaId => IWorkSchema.MetadataSchemaId;
+    public int OutputSchemaVersion => IWorkSchema.MetadataSchemaVersion;
+    public IReadOnlyList<string> OutputPropertyKeys => IWorkSchema.MetadataPropertyKeys;
+    public IReadOnlyDictionary<string, string>? OutputUnits => IWorkSchema.MetadataUnits;
+    public IReadOnlyList<string> FileExtensions => IWorkSchema.Extensions;
+    public IReadOnlyList<string> FileContentTypes => IWorkSchema.ContentTypes;
+    public int FilePriority => 0;
+    public bool IsFileOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)

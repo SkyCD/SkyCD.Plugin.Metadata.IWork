@@ -17,12 +17,12 @@ public class IWorkPreviewPluginTests
     [Fact]
     public void Descriptor_ClaimsTheSameSourcesAndAnIdentityOnlySchema()
     {
-        var descriptor = new IWorkPreviewPlugin().Descriptor;
+        var descriptor = new IWorkPreviewPlugin();
 
-        Assert.Equal([".pages", ".numbers", ".key"], descriptor.Extensions);
-        Assert.Equal("skycd.iwork.preview", descriptor.SchemaId);
-        Assert.Equal(2, descriptor.SchemaVersion);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.PropertyKeys));
+        Assert.Equal([".pages", ".numbers", ".key"], descriptor.FileExtensions);
+        Assert.Equal("skycd.iwork.preview", descriptor.OutputSchemaId);
+        Assert.Equal(2, descriptor.OutputSchemaVersion);
+        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.OutputPropertyKeys));
     }
 
     [Fact]

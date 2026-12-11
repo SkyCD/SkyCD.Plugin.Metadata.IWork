@@ -17,18 +17,18 @@ public class IWorkMetadataPluginTests
     [Fact]
     public void Descriptor_ClaimsTheThreeModernIWorkTypesAndAVersionedSchema()
     {
-        var descriptor = new IWorkMetadataPlugin().Descriptor;
+        var descriptor = new IWorkMetadataPlugin();
 
-        Assert.Equal([".pages", ".numbers", ".key"], descriptor.Extensions);
+        Assert.Equal([".pages", ".numbers", ".key"], descriptor.FileExtensions);
         Assert.Equal(
             [
                 "application/x-iwork-pages-sffpages",
                 "application/x-iwork-numbers-sffnumbers",
                 "application/x-iwork-keynote-sffkey"
             ],
-            descriptor.ContentTypes);
-        Assert.Equal("skycd.iwork.metadata", descriptor.SchemaId);
-        Assert.Equal(1, descriptor.SchemaVersion);
+            descriptor.FileContentTypes);
+        Assert.Equal("skycd.iwork.metadata", descriptor.OutputSchemaId);
+        Assert.Equal(1, descriptor.OutputSchemaVersion);
     }
 
     [Fact]
@@ -265,7 +265,6 @@ public class IWorkMetadataPluginTests
     [Fact]
     public async Task EveryReturnedValue_ConformsToTheDeclaredSchema()
     {
-        var schema = IWorkSchema.Metadata;
         var result = await ExtractAsync(IWorkFixtures.Build(new PackageOptions
         {
             Kind = FixtureDocumentKind.Keynote,
@@ -274,7 +273,7 @@ public class IWorkMetadataPluginTests
         }), ".key");
 
         Assert.NotEmpty(result);
-        Assert.All(result.Keys, key => Assert.Contains(key, schema.PropertyKeys));
+        Assert.All(result.Keys, key => Assert.Contains(key, IWorkSchema.MetadataPropertyKeys));
     }
 
     [Fact]
