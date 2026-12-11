@@ -1,3 +1,4 @@
+using System;
 using SkyCD.SDK.Capabilities.Properties;
 using System.Collections.Generic;
 using SkyCD.SDK.Capabilities.Media;
@@ -47,24 +48,28 @@ public static class IWorkSchema
 
     public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
     [
-        new MediaMetadataField(Container),
-        new MediaMetadataField(DocumentType),
-        new MediaMetadataField(IsPasswordProtected),
-        new MediaMetadataField(FormatVersion),
-        new MediaMetadataField(ProducerBuild),
-        new MediaMetadataField(DocumentIdentifier),
-        new MediaMetadataField(Language),
-        new MediaMetadataField(Locale),
-        new MediaMetadataField(IsMultiPage),
-        new MediaMetadataField(HasExternalData),
-        new MediaMetadataField(HasPreview),
-        new MediaMetadataField(PreviewWidth, "px"),
-        new MediaMetadataField(PreviewHeight, "px"),
-        new MediaMetadataField(DataAssetCount),
-        new MediaMetadataField(IwaComponentCount),
-        new MediaMetadataField(SlideCount)
-    ]);
+        Container,
+        DocumentType,
+        IsPasswordProtected,
+        FormatVersion,
+        ProducerBuild,
+        DocumentIdentifier,
+        Language,
+        Locale,
+        IsMultiPage,
+        HasExternalData,
+        HasPreview,
+        PreviewWidth,
+        PreviewHeight,
+        DataAssetCount,
+        IwaComponentCount,
+        SlideCount
+    ], new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [PreviewWidth] = "px",
+        [PreviewHeight] = "px"
+    });
 
     /// <summary>Preview results carry the embedded thumbnail rather than values, so the schema is identity only.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(KnownPropertyKeys.Thumbnail)]);
+    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [KnownPropertyKeys.Thumbnail]);
 }

@@ -274,7 +274,7 @@ public class IWorkMetadataPluginTests
         }), ".key");
 
         Assert.NotEmpty(result);
-        Assert.All(result.Keys, key => Assert.Contains(schema.Fields, field => field.Key == key));
+        Assert.All(result.Keys, key => Assert.Contains(key, schema.PropertyKeys));
     }
 
     [Fact]
