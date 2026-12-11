@@ -1,0 +1,16 @@
+exceptions:
+  sky_cd:
+    plugin:
+      metadata:
+        i_work:
+          exceptions:
+            i_work_empty_source_exception: "The iWork document is empty."
+            i_work_invalid_zip_container_exception: "The iWork document archive could not be opened."
+            i_work_invalid_zip_header_exception: "The iWork document archive header is invalid."
+            i_work_missing_document_index_exception: "The iWork document is missing its index."
+            i_work_nested_index_read_exception: "The nested document index could not be read."
+            i_work_package_parse_exception: "The iWork package structure could not be read."
+            i_work_source_too_large_exception: "The iWork document exceeds the supported size limit."
+            i_work_thumbnail_read_exception: "The embedded iWork thumbnail could not be read."
+            i_work_truncated_source_exception: "The iWork document ended before all expected data could be read."
+            i_work_unsupported_format_exception: "The iWork document format is unsupported."

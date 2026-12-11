@@ -17,7 +17,7 @@ public class IWorkMetadataPluginTests
     [Fact]
     public void Descriptor_ClaimsTheThreeModernIWorkTypes()
     {
-        var descriptor = new IWorkMetadataPlugin();
+        var descriptor = new IWorkMetadataPlugin(new RecordingTranslationRegistry());
 
         Assert.Equal([".pages", ".numbers", ".key"], descriptor.SupportedExtensions);
         Assert.Equal(
@@ -241,7 +241,7 @@ public class IWorkMetadataPluginTests
     {
         var package = IWorkFixtures.Build();
         var source = new ByteArrayMetadataStream(package);
-        var plugin = new IWorkMetadataPlugin(new IWorkPluginOptions(maxSourceBytes: package.Length - 1));
+        var plugin = new IWorkMetadataPlugin(new RecordingTranslationRegistry(), new IWorkPluginOptions(maxSourceBytes: package.Length - 1));
 
         await Assert.ThrowsAsync<IWorkSourceTooLargeException>(() => GatherAsync(plugin, ".pages", "application/x-iwork-pages-sffpages", source, null, CancellationToken.None));
 
@@ -256,7 +256,7 @@ public class IWorkMetadataPluginTests
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new IWorkMetadataPlugin(), ".pages", "application/x-iwork-pages-sffpages", source, null, cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new IWorkMetadataPlugin(new RecordingTranslationRegistry()), ".pages", "application/x-iwork-pages-sffpages", source, null, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -287,14 +287,14 @@ public class IWorkMetadataPluginTests
         });
         var source = new ByteArrayMetadataStream(package);
 
-        await GatherAsync(new IWorkMetadataPlugin(), ".key", "application/x-iwork-keynote-sffkey", source, null, CancellationToken.None);
+        await GatherAsync(new IWorkMetadataPlugin(new RecordingTranslationRegistry()), ".key", "application/x-iwork-keynote-sffkey", source, null, CancellationToken.None);
 
         Assert.Equal(package.Length, source.ChargedBytes);
         Assert.True(source.ReadCount < 64, $"A {package.Length} byte package took {source.ReadCount} host reads.");
     }
 
     internal static Task<Dictionary<string, object>> ExtractAsync(byte[] package, string extension = ".pages") =>
-        GatherAsync(new IWorkMetadataPlugin(), extension, ContentTypeFor(extension), new ByteArrayMetadataStream(package), null, CancellationToken.None);
+        GatherAsync(new IWorkMetadataPlugin(new RecordingTranslationRegistry()), extension, ContentTypeFor(extension), new ByteArrayMetadataStream(package), null, CancellationToken.None);
 
     private static string? ContentTypeFor(string extension) => extension.ToLowerInvariant() switch
     {
