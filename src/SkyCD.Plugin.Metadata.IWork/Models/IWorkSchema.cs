@@ -46,7 +46,7 @@ public static class IWorkSchema
         "application/x-iwork-keynote-sffkey"
     ];
 
-    public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
+    public static MediaDescriptor Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
     [
         Container,
         DocumentType,
@@ -71,5 +71,5 @@ public static class IWorkSchema
     });
 
     /// <summary>Preview results carry the embedded thumbnail rather than values, so the schema is identity only.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [KnownPropertyKeys.Thumbnail]);
+    public static MediaDescriptor Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [KnownPropertyKeys.Thumbnail]);
 }

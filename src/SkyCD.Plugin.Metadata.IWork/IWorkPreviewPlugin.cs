@@ -22,7 +22,7 @@ namespace SkyCD.Plugin.Metadata.IWork;
 /// </remarks>
 public sealed class IWorkPreviewPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => Descriptor.SchemaId;
     public string DisplayName => "iWork Preview";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
@@ -47,7 +47,7 @@ public sealed class IWorkPreviewPlugin : IMetadataGatherer
     }
 
     public MediaDescriptor Descriptor =>
-        new(IWorkSchema.Extensions, IWorkSchema.ContentTypes, IWorkSchema.Preview);
+        IWorkSchema.Preview with { Extensions = IWorkSchema.Extensions, ContentTypes = IWorkSchema.ContentTypes };
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)

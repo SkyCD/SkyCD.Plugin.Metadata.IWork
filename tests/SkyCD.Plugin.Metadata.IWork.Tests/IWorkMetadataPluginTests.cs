@@ -27,8 +27,8 @@ public class IWorkMetadataPluginTests
                 "application/x-iwork-keynote-sffkey"
             ],
             descriptor.ContentTypes);
-        Assert.Equal("skycd.iwork.metadata", descriptor.Schema.Id);
-        Assert.Equal(1, descriptor.Schema.Version);
+        Assert.Equal("skycd.iwork.metadata", descriptor.SchemaId);
+        Assert.Equal(1, descriptor.SchemaVersion);
     }
 
     [Fact]
