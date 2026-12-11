@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -22,13 +22,10 @@ namespace SkyCD.Plugin.Metadata.IWork;
 /// </remarks>
 public sealed class IWorkPreviewPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => IWorkSchema.PreviewSchemaId;
     public string DisplayName => "iWork Preview";
-    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
-        IDictionary<string, object> properties) => input.FileName is not null;
+    public bool IsSupported(MetadataGatheringInput input) =>
+        input.MatchesFile(SupportedExtensions, SupportedContentTypes);
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
@@ -46,13 +43,15 @@ public sealed class IWorkPreviewPlugin : IMetadataGatherer
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public MediaDescriptor Descriptor =>
-        new(IWorkSchema.Extensions, IWorkSchema.ContentTypes, IWorkSchema.Preview);
+    public IReadOnlyList<string> SupportedExtensions => IWorkSchema.Extensions;
+    public IReadOnlyList<string> SupportedContentTypes => IWorkSchema.ContentTypes;
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
-        if (!IsSupported(target, input, properties))
+        if (input.FileName is null)
             return MetadataGatheringResult.Skip(SourceId);
 
         var data = await IWorkSourceReader
@@ -97,7 +96,7 @@ public sealed class IWorkPreviewPlugin : IMetadataGatherer
             return MetadataGatheringResult.Skip(SourceId);
         }
 
-        properties[KnownPropertyKeys.Thumbnail] = new MediaPreviewArtifact(mediaType, bytes);
+        properties[KnownPropertyKeys.Thumbnail] = bytes;
         return MetadataGatheringResult.Success(SourceId);
     }
 }

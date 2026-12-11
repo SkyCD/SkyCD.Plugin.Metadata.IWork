@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System.Collections.Generic;
 using System;
 using System.Linq;
@@ -15,20 +15,19 @@ namespace SkyCD.Plugin.Metadata.IWork.Tests;
 public class IWorkMetadataPluginTests
 {
     [Fact]
-    public void Descriptor_ClaimsTheThreeModernIWorkTypesAndAVersionedSchema()
+    public void Descriptor_ClaimsTheThreeModernIWorkTypes()
     {
-        var descriptor = new IWorkMetadataPlugin().Descriptor;
+        var descriptor = new IWorkMetadataPlugin();
 
-        Assert.Equal([".pages", ".numbers", ".key"], descriptor.Extensions);
+        Assert.Equal([".pages", ".numbers", ".key"], descriptor.SupportedExtensions);
         Assert.Equal(
             [
                 "application/x-iwork-pages-sffpages",
                 "application/x-iwork-numbers-sffnumbers",
                 "application/x-iwork-keynote-sffkey"
             ],
-            descriptor.ContentTypes);
-        Assert.Equal("skycd.iwork.metadata", descriptor.Schema.Id);
-        Assert.Equal(1, descriptor.Schema.Version);
+            descriptor.SupportedContentTypes);
+
     }
 
     [Fact]
@@ -260,21 +259,6 @@ public class IWorkMetadataPluginTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new IWorkMetadataPlugin(), ".pages", "application/x-iwork-pages-sffpages", source, null, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
-    }
-
-    [Fact]
-    public async Task EveryReturnedValue_ConformsToTheDeclaredSchema()
-    {
-        var schema = IWorkSchema.Metadata;
-        var result = await ExtractAsync(IWorkFixtures.Build(new PackageOptions
-        {
-            Kind = FixtureDocumentKind.Keynote,
-            SlideCount = 2,
-            DocumentUuidInProperties = IWorkFixtures.DefaultDocumentIdentifier
-        }), ".key");
-
-        Assert.NotEmpty(result);
-        Assert.All(result.Keys, key => Assert.Contains(schema.Fields, field => field.Key == key));
     }
 
     [Fact]

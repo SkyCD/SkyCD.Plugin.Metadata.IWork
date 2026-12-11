@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System.Collections.Generic;
 using System;
 using System.Buffers.Binary;
@@ -15,14 +15,12 @@ namespace SkyCD.Plugin.Metadata.IWork.Tests;
 public class IWorkPreviewPluginTests
 {
     [Fact]
-    public void Descriptor_ClaimsTheSameSourcesAndAnIdentityOnlySchema()
+    public void Descriptor_ClaimsTheSameSources()
     {
-        var descriptor = new IWorkPreviewPlugin().Descriptor;
+        var descriptor = new IWorkPreviewPlugin();
 
-        Assert.Equal([".pages", ".numbers", ".key"], descriptor.Extensions);
-        Assert.Equal("skycd.iwork.preview", descriptor.Schema.Id);
-        Assert.Equal(2, descriptor.Schema.Version);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.Schema.Fields).Key);
+        Assert.Equal([".pages", ".numbers", ".key"], descriptor.SupportedExtensions);
+
     }
 
     [Fact]
@@ -30,10 +28,10 @@ public class IWorkPreviewPluginTests
     {
         var preview = await PreviewAsync(IWorkFixtures.Build());
 
-        var artifact = Assert.IsType<MediaPreviewArtifact>(preview);
-        Assert.Equal("image/png", artifact.ContentType);
-        Assert.Equal(IWorkFixtures.PreviewWidth, ReadPngWidth(artifact.Data.Span));
-        Assert.Equal(IWorkFixtures.PreviewHeight, ReadPngHeight(artifact.Data.Span));
+        var artifact = Assert.IsType<byte[]>(preview);
+
+        Assert.Equal(IWorkFixtures.PreviewWidth, ReadPngWidth(artifact.AsSpan()));
+        Assert.Equal(IWorkFixtures.PreviewHeight, ReadPngHeight(artifact.AsSpan()));
     }
 
     [Fact]
@@ -41,10 +39,10 @@ public class IWorkPreviewPluginTests
     {
         var preview = await PreviewAsync(IWorkFixtures.Build(new PackageOptions { JpegPreview = true }));
 
-        var artifact = Assert.IsType<MediaPreviewArtifact>(preview);
-        Assert.Equal("image/jpeg", artifact.ContentType);
-        Assert.Equal(0xFF, artifact.Data.Span[0]);
-        Assert.Equal(0xD8, artifact.Data.Span[1]);
+        var artifact = Assert.IsType<byte[]>(preview);
+
+        Assert.Equal(0xFF, artifact[0]);
+        Assert.Equal(0xD8, artifact[1]);
     }
 
     [Fact]
@@ -86,18 +84,18 @@ public class IWorkPreviewPluginTests
         Assert.Equal(0, source.ChargedBytes);
     }
 
-    private static Task<MediaPreviewArtifact?> PreviewAsync(byte[] package, IWorkPluginOptions? options = null) =>
+    private static Task<byte[]?> PreviewAsync(byte[] package, IWorkPluginOptions? options = null) =>
         GetPreviewAsync(new IWorkPreviewPlugin(options ?? IWorkPluginOptions.Default), ".pages", "application/x-iwork-pages-sffpages", new ByteArrayMetadataStream(package), null, CancellationToken.None);
 
     private static int ReadPngWidth(ReadOnlySpan<byte> png) => BinaryPrimitives.ReadInt32BigEndian(png[16..20]);
 
     private static int ReadPngHeight(ReadOnlySpan<byte> png) => BinaryPrimitives.ReadInt32BigEndian(png[20..24]);
 
-    private static async Task<MediaPreviewArtifact?> GetPreviewAsync(IWorkPreviewPlugin gatherer, string extension,
+    private static async Task<byte[]?> GetPreviewAsync(IWorkPreviewPlugin gatherer, string extension,
         string? contentType, ByteArrayMetadataStream source, IProgress<MediaProgress>? progress, CancellationToken token)
     {
         var properties = await IWorkMetadataPluginTests.GatherAsync(gatherer, extension, contentType, source, progress, token);
-        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as MediaPreviewArtifact;
+        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as byte[];
     }
 
 }

@@ -1,4 +1,5 @@
-using SkyCD.SDK.Capabilities.Properties;
+using System;
+using SkyCD.SDK.Properties;
 using System.Collections.Generic;
 using SkyCD.SDK.Capabilities.Media;
 
@@ -14,10 +15,8 @@ namespace SkyCD.Plugin.Metadata.IWork.Models;
 public static class IWorkSchema
 {
     public const string MetadataSchemaId = "skycd.iwork.metadata";
-    public const int MetadataSchemaVersion = 1;
 
     public const string PreviewSchemaId = "skycd.iwork.preview";
-    public const int PreviewSchemaVersion = 2;
 
     public const string Container = "Container";
     public const string DocumentType = "DocumentType";
@@ -45,26 +44,5 @@ public static class IWorkSchema
         "application/x-iwork-keynote-sffkey"
     ];
 
-    public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
-    [
-        new MediaMetadataField(Container),
-        new MediaMetadataField(DocumentType),
-        new MediaMetadataField(IsPasswordProtected),
-        new MediaMetadataField(FormatVersion),
-        new MediaMetadataField(ProducerBuild),
-        new MediaMetadataField(DocumentIdentifier),
-        new MediaMetadataField(Language),
-        new MediaMetadataField(Locale),
-        new MediaMetadataField(IsMultiPage),
-        new MediaMetadataField(HasExternalData),
-        new MediaMetadataField(HasPreview),
-        new MediaMetadataField(PreviewWidth, "px"),
-        new MediaMetadataField(PreviewHeight, "px"),
-        new MediaMetadataField(DataAssetCount),
-        new MediaMetadataField(IwaComponentCount),
-        new MediaMetadataField(SlideCount)
-    ]);
-
     /// <summary>Preview results carry the embedded thumbnail rather than values, so the schema is identity only.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(KnownPropertyKeys.Thumbnail)]);
 }
