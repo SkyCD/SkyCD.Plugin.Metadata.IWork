@@ -96,7 +96,7 @@ public sealed class IWorkPreviewPlugin : IMetadataGatherer
             return MetadataGatheringResult.Skip(SourceId);
         }
 
-        properties[KnownPropertyKeys.Thumbnail] = new MediaPreviewArtifact(mediaType, bytes);
+        properties[KnownPropertyKeys.Thumbnail] = bytes;
         return MetadataGatheringResult.Success(SourceId);
     }
 }
