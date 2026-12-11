@@ -45,7 +45,7 @@ internal static class IWorkDocumentLoader
             exception is InvalidDataException or IOException or NotSupportedException or ArgumentException
                 or InvalidOperationException)
         {
-            throw new IWorkDecodeException("the package structure could not be parsed", exception);
+            throw new IWorkPackageParseException(exception);
         }
     }
 }

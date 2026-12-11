@@ -87,7 +87,7 @@ public sealed class IWorkPreviewPlugin : IMetadataGatherer
         catch (Exception exception) when (
             exception is InvalidDataException or IOException or InvalidOperationException)
         {
-            throw new IWorkDecodeException("the embedded thumbnail could not be read", exception);
+            throw new IWorkThumbnailReadException(exception);
         }
 
         input.Progress?.Report(new MediaProgress(1));

@@ -228,13 +228,13 @@ public class IWorkMetadataPluginTests
             }))
         };
 
-        await Assert.ThrowsAsync<IWorkDecodeException>(() => ExtractAsync(package));
+        await Assert.ThrowsAnyAsync<IWorkDecodeException>(() => ExtractAsync(package));
     }
 
     [Fact]
     public async Task EmptySource_FailsWithADecodeError()
     {
-        await Assert.ThrowsAsync<IWorkDecodeException>(() => ExtractAsync([]));
+        await Assert.ThrowsAnyAsync<IWorkDecodeException>(() => ExtractAsync([]));
     }
 
     [Fact]
