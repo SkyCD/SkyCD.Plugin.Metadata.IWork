@@ -1,4 +1,5 @@
 using SkyCD.SDK.Localization;
+using SkyCD.SDK.Services;
 using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
@@ -41,11 +42,11 @@ public sealed class IWorkMetadataPlugin : IMetadataGatherer
 
     private readonly IWorkPluginOptions options;
 
-    public IWorkMetadataPlugin(ITranslationRegistry registry, IWorkPluginOptions? options = null)
+    public IWorkMetadataPlugin(ITranslationService translations, IWorkPluginOptions? options = null)
     {
         this.options = options ?? IWorkPluginOptions.Default;
-        ArgumentNullException.ThrowIfNull(registry);
-        registry.RegisterCatalog(new EmbeddedTranslationCatalog(typeof(IWorkMetadataPlugin).Assembly,
+        ArgumentNullException.ThrowIfNull(translations);
+        translations.RegisterCatalog(new EmbeddedTranslationCatalog(typeof(IWorkMetadataPlugin).Assembly,
             "SkyCD.Plugin.Metadata.IWork.Translations."));
     }
 
