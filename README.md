@@ -7,15 +7,16 @@
 # Apple iWork Document Metadata
 
 [Pages](https://www.apple.com/pages/), [Numbers](https://www.apple.com/numbers/) and
-[Keynote](https://www.apple.com/keynote/) are the document apps of Apple's iWork suite, and the
-files they write (`.pages`, `.numbers` and `.key`) end up in mixed collections because Macs, iPads
-and iCloud sharing all produce them. When SkyCD indexes one of those files, this plugin reads the
-details the file already carries about itself: which app wrote it, the format version and the app
-build that last saved it, the language and locale, and the identifier the document carries. It also
-keeps the small picture the file stores for itself, so a catalog entry shows a thumbnail instead of
-a bare name like `Untitled.pages`. Everything is read locally and nothing is written back: no
-online lookup, no account, and no password is ever requested, guessed or stored. A
-password-protected file is reported as protected, and only its unencrypted details are read.
+[Keynote](https://www.apple.com/keynote/) are the document apps of Apple's iWork suite, and their
+files (`.pages`, `.numbers` and `.key`) reach mixed collections through email, shared links and
+folders copied between Apple machines and other platforms. When SkyCD indexes one of those files,
+this plugin reads the details the file already carries about itself: which app wrote it, the format
+version and the app build that last saved it, the language and locale, and the identifier the
+document carries. It also keeps the small picture the file stores for itself, so a catalog entry
+shows a thumbnail instead of a bare name like `Untitled.pages`. Everything is read locally and
+nothing is written back: no online lookup, no account, and no password is ever requested, guessed
+or stored. A password-protected file is reported as protected, and only its unencrypted details are
+read.
 
 ## Installation
 
