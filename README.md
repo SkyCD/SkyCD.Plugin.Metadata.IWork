@@ -115,5 +115,5 @@ thumbnail. Nothing is drawn, so what you see is what the app that wrote the file
 
 ## License
 
-[MIT](LICENSE). The bundled [OfficeIMO.IWork](https://github.com/EvotecIT/OfficeIMO) reading
+The bundled [OfficeIMO.IWork](https://github.com/EvotecIT/OfficeIMO) reading
 library is MIT as well.
