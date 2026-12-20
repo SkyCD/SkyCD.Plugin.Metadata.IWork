@@ -27,10 +27,6 @@ public sealed class IWorkPreviewPlugin : IMetadataGatherer
     public bool IsSupported(MetadataGatheringInput input) =>
         input.MatchesFile(SupportedExtensions, SupportedContentTypes);
 
-    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
-
     private readonly IWorkPluginOptions options;
 
     public IWorkPreviewPlugin()
@@ -48,8 +44,8 @@ public sealed class IWorkPreviewPlugin : IMetadataGatherer
     public int GatheringPriority => 0;
     public bool IsOptIn => false;
 
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataGatheringInput input, IDictionary<string, object> properties,
+        CancellationToken cancellationToken)
     {
         if (input.FileName is null)
             return MetadataGatheringResult.Skip(SourceId);

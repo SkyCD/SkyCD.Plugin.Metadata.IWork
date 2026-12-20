@@ -321,7 +321,7 @@ public class IWorkMetadataPluginTests
         {
             var properties = new Dictionary<string, object>();
             if (contentType is not null) properties[KnownPropertyKeys.MimeType] = contentType;
-            await gatherer.GatherAsync(MetadataTarget.FilePath("fixture" + extension), properties, input, token);
+            await gatherer.GatherAsync(input, properties, token);
             properties.Remove(KnownPropertyKeys.MimeType);
             return properties;
         }
