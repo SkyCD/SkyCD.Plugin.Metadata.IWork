@@ -1,11 +1,11 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using OfficeIMO.IWork;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.IWork.Exceptions;
 using SkyCD.Plugin.Metadata.IWork.Models;
 using SkyCD.Plugin.Metadata.IWork.Parsing;
@@ -20,7 +20,7 @@ namespace SkyCD.Plugin.Metadata.IWork;
 /// rendering anything. A protected package encrypts its members and a package may carry no raster preview at
 /// all; both cases return an empty artifact list, which the host records as an explicit "no preview".
 /// </remarks>
-public sealed class IWorkPreviewPlugin : IMetadataGatherer
+public sealed class IWorkPreviewPlugin : IMetadataGathererCapability
 {
     public string SourceId => IWorkSchema.PreviewSchemaId;
     public string DisplayName => "iWork Preview";

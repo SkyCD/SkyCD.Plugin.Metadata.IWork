@@ -1,6 +1,5 @@
 using SkyCD.SDK.Localization;
-using SkyCD.SDK.Services;
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -9,7 +8,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using OfficeIMO.IWork;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.IWork.Models;
 using SkyCD.Plugin.Metadata.IWork.Parsing;
 
@@ -26,7 +25,7 @@ namespace SkyCD.Plugin.Metadata.IWork;
 /// credential is requested, guessed or stored. Fields the package does not carry are omitted rather than
 /// published as empty values, so "unknown" stays distinguishable from "none".
 /// </remarks>
-public sealed class IWorkMetadataPlugin : IMetadataGatherer
+public sealed class IWorkMetadataPlugin : IMetadataGathererCapability
 {
     public string SourceId => IWorkSchema.MetadataSchemaId;
     public string DisplayName => "I Work Metadata";
