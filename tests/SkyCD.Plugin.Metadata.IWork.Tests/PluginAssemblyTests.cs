@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.SDK.Attributes;
 using Xunit;
 
@@ -10,7 +10,7 @@ public sealed class PluginAssemblyTests
     public void AssemblyExposesPluginCapabilities()
     {
         var capability = typeof(IWorkMetadataPlugin);
-        Assert.True(typeof(IMetadataGatherer).IsAssignableFrom(capability));
+        Assert.True(typeof(IMetadataGathererCapability).IsAssignableFrom(capability));
         Assert.Contains(capability.Assembly.GetCustomAttributesData(),
             attribute => attribute.AttributeType == typeof(PluginIdAttribute));
     }

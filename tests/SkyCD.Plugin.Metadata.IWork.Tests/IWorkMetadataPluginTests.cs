@@ -1,10 +1,10 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System.Collections.Generic;
 using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.IWork.Exceptions;
 using Xunit;
 using SkyCD.Plugin.Metadata.IWork.Models;
@@ -313,7 +313,7 @@ public class IWorkMetadataPluginTests
     private static bool? Boolean(Dictionary<string, object> result, string key) =>
         result.GetValueOrDefault(key) as bool?;
 
-    internal static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer, string extension,
+    internal static async Task<Dictionary<string, object>> GatherAsync(IMetadataGathererCapability gatherer, string extension,
         string? contentType, ByteArrayMetadataStream source, IProgress<MediaProgress>? progress, CancellationToken token)
     {
         using (source)
